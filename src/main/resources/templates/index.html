@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能问答助手</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 左侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>🤖 AI 助手</h1>
+                <button class="btn-new-chat" onclick="createNewSession()">+ 新建对话</button>
+            </div>
+
+            <!-- 角色选择 -->
+            <div class="role-section">
+                <div class="section-title">当前角色</div>
+                <select id="roleSelector" class="role-select" onchange="changeRole()">
+                    <option th:each="role : ${roles}"
+                            th:value="${role.id}"
+                            th:text="${role.icon + ' ' + role.name}"
+                            th:selected="${role.id == currentRoleId}"></option>
+                </select>
+            </div>
+
+            <!-- 会话列表 -->
+            <div class="session-list">
+                <div class="section-title">
+                    <span>历史会话</span>
+                    <button class="btn-clear-all" onclick="clearAllSessions()" title="清空所有">🗑️</button>
+                </div>
+                <div id="sessionList" class="session-items">
+                    <div th:each="item : ${sessions}"
+                         class="session-item"
+                         th:classappend="${item.id == currentSession.id} ? 'active' : ''"
+                         th:attr="data-id=${item.id}">
+                        <div class="session-title" th:text="${item.title}">新对话</div>
+                        <div class="session-time" th:text="${item.updatedAtStr}">11-29 10:00</div>
+                        <button class="btn-delete-session" 
+                                th:attr="data-id=${item.id}"
+                                title="删除">×</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部状态栏 -->
+            <div class="sidebar-footer">
+                <div class="status-badge" id="statusBadge">
+                    <span class="status-dot"></span>
+                    <span th:text="${aiServiceName}">Mock 模式</span>
+                </div>
+                <button class="btn-settings" onclick="window.location.href='/settings'">⚙️ 设置</button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 对话区域 -->
+            <div class="chat-container" id="chatContainer">
+                <!-- 欢迎信息 -->
+                <div class="welcome-screen" id="welcomeScreen" th:if="${#lists.isEmpty(currentSession.messages)}">
+                    <div class="welcome-icon">🤖</div>
+                    <h2>欢迎使用 AI 智能问答助手</h2>
+                    <p>选择一个角色，开始你的对话吧！</p>
+                    <div class="quick-prompts">
+                        <div class="prompt-card" onclick="sendQuickPrompt('介绍一下你自己')">
+                            💡 介绍一下你自己
+                        </div>
+                        <div class="prompt-card" onclick="sendQuickPrompt('用Java写一个Hello World')">
+                            💻 编程示例
+                        </div>
+                        <div class="prompt-card" onclick="sendQuickPrompt('翻译这句话成英文：你好世界')">
+                            🌐 翻译试试
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 消息列表 -->
+                <div id="messageList" class="message-list">
+                    <div th:each="msg : ${currentSession.messages}"
+                         class="message"
+                         th:classappend="${msg.role == 'user' ? 'message-user' : 'message-ai'}">
+                        <div class="message-avatar" th:if="${msg.role == 'user'}">👤</div>
+                        <div class="message-avatar" th:if="${msg.role != 'user'}">🤖</div>
+                        <div class="message-content">
+                            <div class="message-bubble" th:text="${msg.content}"></div>
+                            <div class="message-time" th:text="${msg.timestampStr}">10:00:00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea id="messageInput"
+                              class="message-input"
+                              placeholder="输入你的问题... (Enter 发送，Shift+Enter 换行)"
+                              onkeydown="handleKeyDown(event)"></textarea>
+                    <button class="btn-send" onclick="sendMessage()" id="sendBtn">
+                        <span>发送</span>
+                    </button>
+                </div>
+                <div class="input-tip">
+                    <span th:if="${!hasApiKey}" class="mock-tip">
+                        ⚠️ 当前为 Mock 演示模式，请在设置中配置 API Key 以获得真实 AI 回答
+                    </span>
+                    <span th:unless="${!hasApiKey}" class="api-tip">
+                        ✨ 已连接真实 AI 服务
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐藏的当前会话ID -->
+    <input type="hidden" id="currentSessionId" th:value="${currentSession.id}">
+    <input type="hidden" id="currentRoleId" th:value="${currentRoleId}">
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设置 - AI 智能问答助手</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="settings-page">
+        <div class="settings-container">
+            <div class="settings-header">
+                <h1>⚙️ 设置</h1>
+                <a href="/" class="btn-back">← 返回对话</a>
+            </div>
+
+            <!-- API 配置 -->
+            <div class="settings-section">
+                <h2>🔑 API 配置</h2>
+                <div class="form-group">
+                    <label for="apiKey">API Key</label>
+                    <input type="password" id="apiKey" class="form-input"
+                           th:value="${config.apiKey}"
+                           placeholder="输入你的 DeepSeek API Key">
+                    <span class="form-help">DeepSeek API Key，用于调用 AI 服务。你的 Key 会被加密存储在本地。</span>
+                </div>
+                <div class="form-group">
+                    <label for="apiBaseUrl">API Base URL</label>
+                    <input type="text" id="apiBaseUrl" class="form-input"
+                           th:value="${config.apiBaseUrl}"
+                           placeholder="https://api.deepseek.com/v1">
+                    <span class="form-help">API 基础地址，兼容 OpenAI 格式的其他 API 可修改此地址。</span>
+                </div>
+                <div class="form-group">
+                    <label for="aiServiceType">AI 服务模式</label>
+                    <select id="aiServiceType" class="form-input">
+                        <option value="auto" th:selected="${config.aiServiceType == 'auto'}">自动（有 Key 用真实 API，无 Key 用 Mock）</option>
+                        <option value="deepseek" th:selected="${config.aiServiceType == 'deepseek'}">仅使用 DeepSeek API</option>
+                        <option value="mock" th:selected="${config.aiServiceType == 'mock'}">仅使用 Mock 模拟模式</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 模型参数 -->
+            <div class="settings-section">
+                <h2>🎛️ 模型参数</h2>
+                <div class="form-group">
+                    <label for="model">模型</label>
+                    <input type="text" id="model" class="form-input"
+                           th:value="${config.model}"
+                           placeholder="deepseek-chat">
+                </div>
+                <div class="form-group">
+                    <label for="temperature">
+                        Temperature (温度): <span id="tempValue" th:text="${config.temperature}">0.7</span>
+                    </label>
+                    <input type="range" id="temperature" class="form-range" min="0" max="2" step="0.1"
+                           th:value="${config.temperature}"
+                           oninput="document.getElementById('tempValue').textContent = this.value">
+                    <span class="form-help">值越高，回答越随机、有创意；值越低，回答越确定、保守。</span>
+                </div>
+                <div class="form-group">
+                    <label for="maxTokens">Max Tokens (最大输出): <span id="maxTokensValue" th:text="${config.maxTokens}">2048</span></label>
+                    <input type="range" id="maxTokens" class="form-range" min="256" max="4096" step="256"
+                           th:value="${config.maxTokens}"
+                           oninput="document.getElementById('maxTokensValue').textContent = this.value">
+                    <span class="form-help">AI 回复的最大 token 数量。</span>
+                </div>
+                <div class="form-group">
+                    <label for="maxContextRounds">上下文轮数: <span id="contextValue" th:text="${config.maxContextRounds}">10</span></label>
+                    <input type="range" id="maxContextRounds" class="form-range" min="1" max="30" step="1"
+                           th:value="${config.maxContextRounds}"
+                           oninput="document.getElementById('contextValue').textContent = this.value">
+                    <span class="form-help">保留多少轮对话作为上下文发送给 AI。</span>
+                </div>
+            </div>
+
+            <!-- 角色管理 -->
+            <div class="settings-section">
+                <h2>🎭 角色管理</h2>
+                <div class="role-list">
+                    <div th:each="role : ${roles}" class="role-item">
+                        <span class="role-icon" th:text="${role.icon}">🤖</span>
+                        <div class="role-info">
+                            <div class="role-name">
+                                <span th:text="${role.name}">通用助手</span>
+                                <span class="role-tag" th:if="${role.builtIn}">内置</span>
+                                <span class="role-tag custom-tag" th:unless="${role.builtIn}">自定义</span>
+                            </div>
+                            <div class="role-desc" th:text="${role.description}">描述</div>
+                        </div>
+                        <button class="btn-delete-role" th:if="${!role.builtIn}"
+                                th:onclick="'deleteRole(\'' + ${role.id} + '\')'"
+                                title="删除">删除</button>
+                    </div>
+                </div>
+
+                <h3>➕ 添加自定义角色</h3>
+                <div class="form-group">
+                    <label for="newRoleName">角色名称</label>
+                    <input type="text" id="newRoleName" class="form-input" placeholder="例如：美食评论家">
+                </div>
+                <div class="form-group">
+                    <label for="newRoleIcon">角色图标 (emoji)</label>
+                    <input type="text" id="newRoleIcon" class="form-input" placeholder="🍜" value="🎭">
+                </div>
+                <div class="form-group">
+                    <label for="newRoleDesc">角色描述</label>
+                    <input type="text" id="newRoleDesc" class="form-input" placeholder="简短描述这个角色">
+                </div>
+                <div class="form-group">
+                    <label for="newRolePrompt">系统提示词 (System Prompt)</label>
+                    <textarea id="newRolePrompt" class="form-textarea" rows="4"
+                              placeholder="定义 AI 的角色和行为方式..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="addRole()">添加角色</button>
+            </div>
+
+            <!-- 保存按钮 -->
+            <div class="settings-actions">
+                <button class="btn-primary btn-large" onclick="saveConfig()">💾 保存设置</button>
+                <button class="btn-secondary btn-large" onclick="window.location.href='/'">取消</button>
+            </div>
+
+            <!-- 提示消息 -->
+            <div id="saveMessage" class="save-message" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script th:src="@{/js/settings.js}"></script>
+</body>
+</html>
